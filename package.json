@@ -12,22 +12,28 @@
     "astro": "astro",
     "test": "playwright test",
     "og-image": "node scripts/og-image.mjs",
-    "spell": "cspell --no-progress \"src/**/*.{astro,ts,md}\" \"dist/**/*.html\""
+    "spell": "cspell --no-progress \"src/**/*.{astro,ts,tsx,md,yaml}\" \"dist/**/*.html\" \"dist/llms.txt\"",
+    "ladle": "ladle serve",
+    "ladle:build": "ladle build"
   },
   "dependencies": {
+    "@astrojs/react": "^7.1.9",
     "@astrojs/sitemap": "^3.7.5",
-    "@fontsource-variable/ibm-plex-sans": "^5.3.0",
-    "@fontsource-variable/jetbrains-mono": "^5.3.0",
-    "@fontsource/ibm-plex-mono": "^5.3.0",
-    "@lucide/astro": "^1.74.0",
     "@tailwindcss/vite": "^4.3.5",
-    "allo-font": "^1.0.0",
     "astro": "^7.4.12",
+    "lucide-react": "^1.87.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "tailwindcss": "^4.3.5"
   },
   "devDependencies": {
+    "@astrojs/check": "^0.9.12",
     "@axe-core/playwright": "^4.14.0",
+    "@ladle/react": "^5.1.1",
     "@playwright/test": "^1.65.1",
-    "cspell": "^10.5.1"
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "cspell": "^10.5.1",
+    "typescript": "^5.9.3"
   }
 }

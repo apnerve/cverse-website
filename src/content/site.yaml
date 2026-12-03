@@ -1,0 +1,41 @@
+# Site-wide settings. Copy below is taken verbatim from the previous cverse.ai site.
+site:
+  name: CVerse.ai
+  legalName: CVERSE Ventures FZCO
+  url: https://cverse.ai
+  email: info@cverse.ai
+  tagline: The strategic partner for enterprises looking to leverage AI at scale. We build the infrastructure and intelligence that powers the next generation of industry solutions.
+  address:
+    display: Dubai, UAE DDP, Building A1 Dubai Silicon Oasis Dubai 341041, UAE
+    street: DDP, Building A1, Dubai Silicon Oasis
+    locality: Dubai
+    postalCode: "341041"
+    country: AE
+  nav:
+    - { label: About, href: /about/ }
+    - { label: Services, href: /services/ }
+    - { label: Enterprise, href: /enterprise/ }
+    - { label: Articles, href: /articles/ }
+  navCta: { label: Get in Touch, href: /contact/ }
+  footer:
+    servicesHeading: AI Native Services
+    contactHeading: Contact
+    emailLabel: Email
+    addressLabel: Address
+    legal:
+      - { label: Privacy Policy, href: /privacy/ }
+  social:
+    linkedin: ""
+    twitter: ""
+  seo:
+    description: CVerse.ai is a premium, enterprise-grade AI Native Services company specializing in custom AI systems, autonomous agentic workflows, LLMOps, process automation, and bespoke model fine-tuning.
+    areaServed: Worldwide
+    catalogName: AI Native Services Portfolio
+    knowsAbout:
+      - Artificial Intelligence Engineering
+      - Large Language Models (LLMs)
+      - LLMOps and Model Fine-Tuning
+      - Autonomous Agentic Workflows
+      - Enterprise Conversational AI
+      - Retail Predictive Intelligence and Consumer Analytics
+      - Deep Learning and Process Automation

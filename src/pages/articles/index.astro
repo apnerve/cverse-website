@@ -1,0 +1,31 @@
+---
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import { Section } from '../../components/Section';
+import { SectionHeader } from '../../components/SectionHeader';
+import { ArticleList } from '../../components/ArticleList';
+import { articleCard, getArticles, getPage, getSite } from '../../lib/content';
+
+const site = await getSite();
+const page = await getPage('articles');
+const { Content } = await render(page);
+const { data } = page;
+const articles = await getArticles();
+const schema = [
+  {
+    '@type': 'ItemList',
+    name: data.heading,
+    itemListElement: articles.map((a, i) => ({ '@type': 'ListItem', position: i + 1, url: `${site.url}/articles/${a.id}/`, name: a.data.title })),
+  },
+];
+---
+<Base title={data.title} description={data.description} path="/articles/" pageType={data.pageType} crumbs={[{ name: data.label, path: '/articles/' }]} schema={schema}>
+  <Section className="pt-12 md:pt-16">
+    <SectionHeader heading={data.heading} level="h1">
+      <Content />
+    </SectionHeader>
+    <div class="mt-16">
+      <ArticleList articles={articles.map(articleCard)} grouped />
+    </div>
+  </Section>
+</Base>

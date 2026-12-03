@@ -1,0 +1,40 @@
+/*
+ * Timeless type family (timeless.co/type), self-hosted variable WOFF2.
+ * Licensed under the Timeless Free Font License: see src/assets/fonts/LICENSE.txt.
+ *
+ * Timeless Serif has a STYL axis: 0 is the display cut, 100 the Text cut.
+ * Timeless Sans has a STYL axis too: 0 is Grotesk, 100 is Sans. The Tailwind
+ * theme picks the cut through --font-*--font-variation-settings.
+ */
+@font-face {
+  font-family: "Timeless Serif";
+  src: url("../assets/fonts/timeless-serif.woff2") format("woff2-variations");
+  font-weight: 200 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Timeless Serif";
+  src: url("../assets/fonts/timeless-serif-italic.woff2") format("woff2-variations");
+  font-weight: 300 700;
+  font-style: italic;
+  font-display: swap;
+}
+
+/* One file carries upright and italic through its ital axis. */
+@font-face {
+  font-family: "Timeless Sans";
+  src: url("../assets/fonts/timeless-sans.woff2") format("woff2-variations");
+  font-weight: 300 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Timeless Sans";
+  src: url("../assets/fonts/timeless-sans.woff2") format("woff2-variations");
+  font-weight: 300 800;
+  font-style: italic;
+  font-display: swap;
+}

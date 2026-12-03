@@ -32,3 +32,5 @@ playwright-report/
 
 # case-study facts files (may name anonymised clients; kept local)
 /case-study-facts/
+dist-ladle/
+screenshots/

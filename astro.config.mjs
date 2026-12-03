@@ -2,6 +2,7 @@
 import { defineConfig } from 'astro/config';
 import tailwindcss from '@tailwindcss/vite';
 import sitemap from '@astrojs/sitemap';
+import react from '@astrojs/react';
 
 // https://astro.build/config
 // Production domain and base path. The GitHub Pages workflow overrides both via env
@@ -12,17 +13,8 @@ const base = process.env.BASE_PATH ?? '/';
 export default defineConfig({
   site,
   base,
-  integrations: [sitemap()],
-  // The site was previewed at /exec/ before it became the only version.
-  // Destinations are not base-aware, so prefix them by hand.
-  redirects: {
-    '/exec/': base,
-    '/exec/privacy/': `${base}privacy/`,
-    // Case studies moved under /writing/ when notes and guides joined them. Only these two URLs ever
-    // existed under the old path; new pieces need no entry here.
-    '/case-studies/': `${base}writing/`,
-    '/case-studies/open-weight-serving-poc/': `${base}writing/open-weight-serving-poc/`,
-  },
+  // React renders the components to static HTML at build time; no page hydrates, so no React reaches the browser.
+  integrations: [react(), sitemap()],
   vite: {
     plugins: [tailwindcss()],
   },

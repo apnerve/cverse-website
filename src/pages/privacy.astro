@@ -1,13 +1,18 @@
 ---
-import Shell from '../layouts/Shell.astro';
-import LegalPage from '../components/LegalPage.astro';
-import PrivacyContent from '../components/PrivacyContent.astro';
-import { site } from '../data/site';
-import { withBase } from '../lib/base';
-const base = withBase('/');
+import { render } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import { Section } from '../components/Section';
+import { Prose } from '../components/Prose';
+import { getPage } from '../lib/content';
+
+const page = await getPage('privacy');
+const { Content } = await render(page);
+const { data } = page;
 ---
-<Shell path="/privacy/" title={`Privacy Policy — ${site.name}`} description={`How ${site.legalName} handles personal data on ${site.name}.`}>
-  <LegalPage base={base} title="Privacy Policy" updated="18 November 2026">
-    <PrivacyContent />
-  </LegalPage>
-</Shell>
+<Base title={data.title} description={data.description} path="/privacy/" crumbs={[{ name: data.label, path: '/privacy/' }]}>
+  <Section className="pt-12 md:pt-16">
+    <h1 class="text-title">{data.heading}</h1>
+    {data.updated && <p class="mt-4 text-sm text-ink-muted">Last updated {data.updated}</p>}
+    <Prose className="mt-12"><Content /></Prose>
+  </Section>
+</Base>

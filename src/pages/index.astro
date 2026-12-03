@@ -1,10 +1,82 @@
 ---
-import Shell from '../layouts/Shell.astro';
-import Landing from '../components/Landing.astro';
-import { execMeta } from '../data/exec';
-import { withBase } from '../lib/base';
-const base = withBase('/');
+/**
+ * Home: every section stacked. Each section links to its own page (/about/, /services/,
+ * /enterprise/, /articles/, /contact/), which carries the same content.
+ */
+import { render } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import { Hero } from '../components/Hero';
+import { Section } from '../components/Section';
+import { SectionHeader } from '../components/SectionHeader';
+import { ServiceGrid } from '../components/ServiceGrid';
+import { EnterpriseBand } from '../components/EnterpriseBand';
+import { ContactBlock } from '../components/ContactBlock';
+import { ArticleList } from '../components/ArticleList';
+import { articleCard, getArticles, getCapabilities, getPage, getServiceLinks, getServices, getSite, linkTo, serviceHref } from '../lib/content';
+
+const site = await getSite();
+const [home, about, services, enterprise, contact, articles] = await Promise.all(
+  (['home', 'about', 'services', 'enterprise', 'contact', 'articles'] as const).map(getPage),
+);
+const { Content: AboutLead } = await render(about);
+const { Content: ServicesIntro } = await render(services);
+const { Content: EnterpriseIntro } = await render(enterprise);
+const { Content: ContactIntro } = await render(contact);
+const { Content: ArticlesIntro } = await render(articles);
+const latest = (await getArticles()).slice(0, 3).map(articleCard);
+const serviceList = (await getServices()).map((s) => ({ ...s, href: serviceHref(s.id) }));
+const more = (p: typeof services) => (p.data.more ? linkTo(p.data.more) : undefined);
 ---
-<Shell path="/" title={execMeta.title} description={execMeta.description}>
-  <Landing base={base} />
-</Shell>
+<Base title={home.data.title} description={home.data.description} path="/">
+  <Hero
+    eyebrow={about.data.eyebrow}
+    heading={about.data.heading}
+    headingAccent={about.data.headingAccent}
+    ctas={about.data.ctas.map(linkTo)}
+    index={{ heading: services.data.label, links: await getServiceLinks() }}
+  >
+    <AboutLead />
+  </Hero>
+
+  <Section>
+    <SectionHeader heading={services.data.heading} more={more(services)}>
+      <ServicesIntro />
+    </SectionHeader>
+    <div class="mt-14">
+      <ServiceGrid services={serviceList} />
+    </div>
+  </Section>
+
+  <EnterpriseBand
+    heading={enterprise.data.heading}
+    more={more(enterprise)}
+    capabilities={await getCapabilities()}
+    panel={enterprise.data.panel!}
+  >
+    <EnterpriseIntro />
+  </EnterpriseBand>
+
+  {latest.length > 0 && (
+    <Section className="border-b border-line">
+      <SectionHeader heading={articles.data.heading} more={more(articles)}>
+        <ArticlesIntro />
+      </SectionHeader>
+      <div class="mt-14">
+        <ArticleList articles={latest} />
+      </div>
+    </Section>
+  )}
+
+  <Section>
+    <ContactBlock
+      heading={contact.data.heading}
+      more={more(contact)}
+      email={site.email}
+      address={site.address.display}
+      emailLabel={site.footer.emailLabel}
+      addressLabel={site.footer.addressLabel}
+    >
+      <ContactIntro />
+    </ContactBlock>
+  </Section>
+</Base>

@@ -1,0 +1,17 @@
+---
+import { render } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import { EnterpriseBand } from '../components/EnterpriseBand';
+import { getCapabilities, getPage } from '../lib/content';
+
+const page = await getPage('enterprise');
+const { Content } = await render(page);
+const { data } = page;
+---
+<Base title={data.title} description={data.description} path="/enterprise/" pageType={data.pageType} crumbs={[{ name: data.label, path: '/enterprise/' }]}>
+  <div class="pt-8">
+    <EnterpriseBand heading={data.heading} level="h1" capabilities={await getCapabilities()} panel={data.panel!}>
+      <Content />
+    </EnterpriseBand>
+  </div>
+</Base>

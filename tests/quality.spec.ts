@@ -1,36 +1,34 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { allPages, landingPages, expectedFont } from './pages';
-
-const REMOVED_SENTENCE = /CVerse\.ai is a premium AI\s*Native Services company/i;
+import { allPages, bodyFont, headingFont, liveCopy } from './pages';
 
 for (const path of allPages) {
   test(`${path} loads cleanly`, async ({ page }) => {
     const consoleErrors: string[] = [];
     const failedRequests: string[] = [];
-    page.on('console', (m) => {
-      if (m.type() !== 'error') return;
-      consoleErrors.push(`${m.text()} (${m.location()?.url ?? ''})`);
-    });
+    page.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(`${m.text()} (${m.location()?.url ?? ''})`); });
     page.on('pageerror', (e) => consoleErrors.push(e.message));
     page.on('response', (r) => { if (r.status() >= 400) failedRequests.push(`${r.status()} ${r.url()}`); });
 
     const res = await page.goto(path, { waitUntil: 'networkidle' });
     expect(res?.status()).toBe(200);
-
     expect(failedRequests, failedRequests.join('\n')).toEqual([]);
     expect(consoleErrors, consoleErrors.join('\n')).toEqual([]);
 
-    // Exactly one h1, a title and a meta description.
+    // Exactly one h1, a title, a meta description and a self-canonical URL.
     await expect(page.locator('h1')).toHaveCount(1);
-    expect(await page.title()).toMatch(/cverse/i);
+    expect(await page.title()).toMatch(/CVerse\.ai/);
     const desc = await page.locator('meta[name="description"]').getAttribute('content');
     expect(desc && desc.length).toBeGreaterThan(40);
+    expect(await page.locator('link[rel="canonical"]').getAttribute('href')).toMatch(new RegExp(`${path.replace(/\//g, '\\/')}$`));
 
-    // The removed sentence must not appear anywhere (visible text or meta).
-    const html = await page.content();
-    expect(html).not.toMatch(REMOVED_SENTENCE);
-    expect(html).not.toMatch(/premium/i);
+    // No JavaScript ships: the only scripts are JSON-LD, and each one parses.
+    const scripts = await page.locator('script').evaluateAll((els) => els.map((el) => [el.getAttribute('type'), el.textContent ?? '']));
+    for (const [type, text] of scripts) {
+      expect(type).toBe('application/ld+json');
+      expect(() => JSON.parse(text ?? '')).not.toThrow();
+    }
+    expect(scripts.length).toBe(1);
 
     // No horizontal overflow.
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -52,68 +50,61 @@ for (const path of allPages) {
   });
 }
 
-test(`/ uses ${expectedFont}`, async ({ page }) => {
-  await page.goto('/', { waitUntil: 'networkidle' });
-  await page.evaluate(() => document.fonts.ready);
-  const family = await page.locator('h1').evaluate((el) => getComputedStyle(el).fontFamily);
-  expect(family).toContain(expectedFont);
-  const loaded = await page.evaluate((f) => document.fonts.check(`600 16px "${f}"`), expectedFont);
-  expect(loaded, `${expectedFont} should be loaded`).toBe(true);
-});
-
-for (const path of landingPages) {
-  const nav = { servicesLink: 'Services', aboutLink: 'About', aboutTitle: 'About cverse' };
-  test(`${path} navigation and mobile menu work`, async ({ page, isMobile }) => {
+for (const [path, strings] of Object.entries(liveCopy)) {
+  test(`${path} carries the previous site's copy verbatim`, async ({ page }) => {
+    test.skip(test.info().project.name === 'mobile', 'Copy is identical on mobile');
     await page.goto(path);
-    if (isMobile) {
-      const toggle = page.getByRole('button', { name: 'Open menu' });
-      await toggle.click();
-      await expect(page.getByRole('button', { name: 'Close menu' })).toBeVisible();
-      const menu = page.locator('#mobile-menu');
-      await expect(menu).toBeVisible();
-      await menu.getByRole('link', { name: nav.servicesLink }).click();
-      await expect(menu).toBeHidden();
-    } else {
-      await page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: nav.aboutLink }).click();
-    }
-    await expect(page).toHaveURL(/#(services|about)$/);
-    await expect(page.locator('#about h2')).toHaveText(nav.aboutTitle);
+    // textContent ignores CSS text-transform; Markdown curls apostrophes, so compare them loosely.
+    const text = ((await page.locator('main').textContent()) ?? '').replace(/\s+/g, ' ').replace(/[\u2018\u2019]/g, "'");
+    for (const s of strings) expect(text).toContain(s);
   });
 }
 
-test('floating call to action yields to the hero and contact buttons', async ({ page, isMobile }) => {
+test('pages use the Timeless fonts', async ({ page }) => {
   await page.goto('/', { waitUntil: 'networkidle' });
-  // Desktop: the header button. Mobile: a bar fixed to the bottom of the viewport.
-  const floating = page.locator(isMobile ? '#mobile-cta' : '#header-cta');
-  const other = page.locator(isMobile ? '#header-cta' : '#mobile-cta');
-  await expect(other).toBeHidden();
-  // At the top the hero button is on screen, so the floating one is faded out.
-  await expect(floating).toBeHidden();
-  await expect(floating).toHaveAttribute('data-hidden', '');
-  // Mid-page neither button is on screen: it fades in.
-  await page.locator('#how-we-work').scrollIntoViewIfNeeded();
-  await expect(floating).toBeVisible();
-  if (isMobile) {
-    // The open menu has its own button, so the bar steps aside until the menu closes.
-    await page.getByRole('button', { name: 'Open menu' }).click();
-    await expect(floating).toBeHidden();
-    await page.getByRole('button', { name: 'Close menu' }).click();
-    await expect(floating).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  expect(await page.locator('h1').evaluate((el) => getComputedStyle(el).fontFamily)).toContain(headingFont);
+  expect(await page.locator('body').evaluate((el) => getComputedStyle(el).fontFamily)).toContain(bodyFont);
+  for (const f of [headingFont, bodyFont]) {
+    expect(await page.evaluate((name) => document.fonts.check(`16px "${name}"`), f), `${f} should be loaded`).toBe(true);
   }
-  // At the contact section its button is on screen: faded out again.
-  await page.locator('#contact [data-cta]').scrollIntoViewIfNeeded();
-  await expect(floating).toBeHidden();
-  // The faded button is not reachable by keyboard.
-  const focusable = await floating.locator('a').evaluate((el) => { (el as HTMLElement).focus(); return document.activeElement === el; });
-  expect(focusable).toBe(false);
 });
 
-test('reduced motion disables the entrance and cursor animations', async ({ browser }) => {
+test('home links each section to its own page', async ({ page }) => {
+  await page.goto('/');
+  for (const [name, href] of [['Our AI Native Services', '/services/'], ['Engineered for Enterprise Scale', '/enterprise/'], ['Articles', '/articles/'], ['Get in Touch', '/contact/']]) {
+    await expect(page.getByRole('heading', { name }).getByRole('link')).toHaveAttribute('href', href);
+  }
+  await expect(page.locator('a[href^="#"]').filter({ hasNotText: 'Skip to content' })).toHaveCount(0);
+});
+
+test('navigation and the mobile menu reach the section pages', async ({ page, isMobile }) => {
+  await page.goto('/');
+  if (isMobile) {
+    await page.locator('header summary').click();
+    await page.locator('header details nav').getByRole('link', { name: 'Services' }).click();
+  } else {
+    await page.locator('header nav').first().getByRole('link', { name: 'Services' }).click();
+  }
+  await expect(page).toHaveURL(/\/services\/$/);
+  await expect(page.locator('h1')).toHaveText('Our AI Native Services');
+  await expect(page.locator('header a[aria-current="page"]').first()).toHaveText('Services');
+});
+
+test('reduced motion stops the entrance, cursor and panel animations', async ({ browser }) => {
   const ctx = await browser.newContext({ reducedMotion: 'reduce' });
   const page = await ctx.newPage();
   await page.goto('/');
-  const names = await page.locator('h1.rise, .wordmark .cursor').evaluateAll((els) => els.map((el) => getComputedStyle(el).animationName));
-  expect(names.length).toBeGreaterThan(0);
+  const names = await page.locator('h1, header svg polygon, [class*="animate-cell"]').evaluateAll((els) => els.map((el) => getComputedStyle(el).animationName));
+  expect(names.length).toBeGreaterThan(2);
   for (const n of names) expect(n).toBe('none');
   await ctx.close();
+});
+
+test('llms.txt lists the pages and services', async ({ request }) => {
+  const res = await request.get('/llms.txt');
+  expect(res.status()).toBe(200);
+  const text = await res.text();
+  expect(text).toMatch(/^# CVerse\.ai/);
+  for (const s of ['## Services', 'Enterprise AI & LLMOps', '/articles/open-weight-serving-poc/', '/contact/']) expect(text).toContain(s);
 });

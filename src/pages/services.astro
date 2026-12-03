@@ -1,0 +1,44 @@
+---
+import { render } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import { Section } from '../components/Section';
+import { SectionHeader } from '../components/SectionHeader';
+import { ServiceGrid } from '../components/ServiceGrid';
+import { getPage, getServices, getSite } from '../lib/content';
+
+const site = await getSite();
+const page = await getPage('services');
+const { Content } = await render(page);
+const { data } = page;
+const services = await getServices();
+const schema = [
+  {
+    '@type': 'ItemList',
+    name: data.heading,
+    itemListElement: services.map((s, i) => ({
+      '@type': 'ListItem',
+      position: i + 1,
+      item: {
+        '@type': 'Service',
+        '@id': `${site.url}/services/#${s.id}`,
+        name: s.title,
+        description: s.summary,
+        serviceType: s.tags.join(', '),
+        provider: { '@id': `${site.url}/#organization` },
+        areaServed: site.seo.areaServed,
+        url: `${site.url}/services/#${s.id}`,
+      },
+    })),
+  },
+];
+---
+<Base title={data.title} description={data.description} path="/services/" pageType={data.pageType} crumbs={[{ name: data.label, path: '/services/' }]} schema={schema}>
+  <Section className="pt-12 md:pt-16">
+    <SectionHeader heading={data.heading} level="h1">
+      <Content />
+    </SectionHeader>
+    <div class="mt-14">
+      <ServiceGrid services={services} headingLevel="h2" />
+    </div>
+  </Section>
+</Base>

@@ -1,37 +1,38 @@
 ---
+/**
+ * Every page's document shell: <head> with SEO, Open Graph and JSON-LD, then header, main and footer.
+ * Pass the page's content entry fields as props; the layout fetches site-wide settings itself.
+ */
 import '../styles/global.css';
-import { site } from '../data/site';
+import serifFont from '../assets/fonts/timeless-serif.woff2?url';
+import sansFont from '../assets/fonts/timeless-sans.woff2?url';
+import { Header } from '../components/Header';
+import { Footer } from '../components/Footer';
+import { Breadcrumbs } from '../components/Breadcrumbs';
+import { getServiceLinks, getSite, linkTo } from '../lib/content';
+import { pageGraph } from '../lib/seo';
 import { withBase } from '../lib/base';
 
 interface Props {
-  title?: string;
-  description?: string;
-  /** Path of this page, e.g. "/privacy/" — used for the canonical URL. */
+  title: string;
+  description: string;
+  /** Path of this page, e.g. "/services/", for the canonical URL and the active nav item. */
   path: string;
-  /** Open Graph object type. Articles (case studies) pass "article". */
-  type?: 'website' | 'article';
+  pageType?: string;
+  /** Breadcrumb trail below Home, ending with this page; leave out on the home page. */
+  crumbs?: { name: string; path: string }[];
+  /** Additional JSON-LD nodes for this page. */
+  schema?: object[];
+  ogType?: 'website' | 'article';
 }
-const { title = site.title, description = site.description, path, type = 'website' } = Astro.props;
+const { title, description, path, pageType = 'WebPage', crumbs = [], schema, ogType = 'website' } = Astro.props;
+const site = await getSite();
 const canonical = new URL(path, site.url).href;
 const ogImage = new URL('/og-image.png', site.url).href;
-
-const jsonLd = {
-  '@context': 'https://schema.org',
-  '@type': 'Organization',
-  name: site.name,
-  legalName: site.legalName,
-  url: site.url,
-  email: site.email,
-  description: site.description,
-  address: {
-    '@type': 'PostalAddress',
-    streetAddress: site.address.lines[0],
-    addressLocality: site.address.locality,
-    postalCode: site.address.postalCode,
-    addressCountry: site.address.country,
-  },
-  sameAs: [site.social.linkedin, site.social.x].filter(Boolean),
-};
+const jsonLd = await pageGraph({ pageType, title, description, canonical, crumbs, extra: schema });
+const social = Object.entries(site.social)
+  .filter(([, href]) => href)
+  .map(([key, href]) => ({ label: key === 'linkedin' ? 'LinkedIn' : 'X', href }));
 ---
 <!doctype html>
 <html lang="en">
@@ -41,26 +42,51 @@ const jsonLd = {
     <title>{title}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
+    <link rel="preload" href={serifFont} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={sansFont} as="font" type="font/woff2" crossorigin />
     <link rel="icon" type="image/svg+xml" href={withBase('/favicon.svg')} />
     <link rel="sitemap" href={withBase('/sitemap-index.xml')} />
-    <meta name="theme-color" content="#ffffff" />
+    <link rel="alternate" type="text/plain" title="LLM summary" href={withBase('/llms.txt')} />
+    <meta name="theme-color" content="#e7e5df" />
+    <meta name="author" content={site.legalName} />
 
-    <meta property="og:type" content={type} />
+    <meta property="og:type" content={ogType} />
     <meta property="og:site_name" content={site.name} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
     <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:locale" content="en" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={ogImage} />
 
     <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
-    <slot name="head" />
   </head>
   <body class="min-h-screen">
-    <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-ui focus:bg-cta focus:px-4 focus:py-2 focus:text-on-cta">Skip to content</a>
-    <slot />
+    <a href="#main" class="sr-only rounded-md bg-accent px-4 py-2 text-on-accent focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50">Skip to content</a>
+    <Header homeHref={withBase('/')} nav={site.nav.map(linkTo)} cta={linkTo(site.navCta)} currentPath={withBase(path)} />
+    <main id="main">
+      {crumbs.length > 0 && (
+        <Breadcrumbs items={[{ label: 'Home', href: withBase('/') }, ...crumbs.map((c) => ({ label: c.name, href: withBase(c.path) }))]} />
+      )}
+      <slot />
+    </main>
+    <Footer
+      homeHref={withBase('/')}
+      tagline={site.tagline}
+      legalName={site.legalName}
+      year={new Date().getFullYear()}
+      servicesHeading={site.footer.servicesHeading}
+      services={await getServiceLinks()}
+      contactHeading={site.footer.contactHeading}
+      email={site.email}
+      address={site.address.display}
+      legal={site.footer.legal.map(linkTo)}
+      social={social}
+    />
   </body>
 </html>

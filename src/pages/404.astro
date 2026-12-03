@@ -1,6 +1,7 @@
 ---
 import '../styles/global.css';
-import '../styles/theme.css';
+import { Button } from '../components/Button';
+import { Logotype } from '../components/Logotype';
 import { withBase } from '../lib/base';
 ---
 <!doctype html>
@@ -8,15 +9,16 @@ import { withBase } from '../lib/base';
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Page not found — cverse</title>
+    <title>Page not found | CVerse.ai</title>
     <meta name="robots" content="noindex" />
     <link rel="icon" type="image/svg+xml" href={withBase('/favicon.svg')} />
   </head>
-  <body class="min-h-screen bg-surface">
-    <main id="main" class="container-page flex min-h-screen flex-col items-start justify-center py-16">
-      <h1 class="section-title">Page not found</h1>
-      <p class="lead mt-4">The page you were looking for does not exist or has moved.</p>
-      <a href={withBase('/')} class="btn btn-primary mt-8">Back to home</a>
+  <body class="min-h-screen">
+    <main id="main" class="mx-auto flex min-h-screen w-full max-w-site flex-col items-start justify-center px-6 py-16 md:px-10">
+      <a href={withBase('/')} aria-label="CVerse.ai home" class="text-ink"><Logotype className="h-6" title="" /></a>
+      <h1 class="mt-16 text-display">Page not found</h1>
+      <p class="mt-6 max-w-measure text-lg text-ink-muted">The page you were looking for does not exist or has moved.</p>
+      <Button label="Back to home" href={withBase('/')} className="mt-10" />
     </main>
   </body>
 </html>
